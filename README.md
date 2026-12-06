@@ -59,7 +59,7 @@ Al finalizar se presenta el **informe estadístico**: tiempo de retorno (TR) y t
 ---
 
 ## Cómo ejecutarlo
-Para clonar el proyecto desde la terminal ejecutamos el comando `git clone https://github.com/vale06a/administradorSO.git`, luego nos posicionamos en la pocision del proyecto con `cd administradorSO`
+Para clonar el proyecto desde la terminal ejecutamos el comando `git clone https://github.com/vale06a/administradorSO.git`, luego nos posicionamos en la pocision del proyecto con `cd Código Fuente`
 
 ## Ejecutable (.exe)
 Además del código fuente, el paquete incluye una versión ejecutable para Windows (SimuladorMVT.exe), para poder correr el simulador sin ejecutar los scripts de Python manualmente.

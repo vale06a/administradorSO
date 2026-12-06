@@ -47,6 +47,7 @@ FORMATO_ESPERADO = (
     "  - Cada línea restante es UN proceso con 4 columnas, en este orden:\n"
     "        Proceso, TA, TI, Tamaño\n"
     "  - Proceso acepta 'P1', 'p2', ..., o directamente 1, 2, ...\n"
+    "  - Los nombres de los procesos NO deben ser iguales \n"
     f"  - TA ≥ 0, TI > 0, 1 ≤ Tamaño ≤ {MEMORIA_USUARIO} (todos enteros).\n"
     "  - Máximo 10 procesos.\n\n"
     "Ejemplo valido:\n"
@@ -118,8 +119,16 @@ def parsearCSV(ruta):
                           f"No puede cargarse ni con la memoria vacía. "
                           f"Corregir el tamaño (máximo {MEMORIA_USUARIO}K).")
 
+
         procesos.append({"id": id_, "tam": tam, "TA": ta, "TI": ti})
 
+    for id in range(len(procesos)):
+        ide = procesos[id]["id"]
+
+        for j in range(id + 1, len(procesos)):
+            if ide == procesos[j]["id"]:
+                return None, ("No se admiten procesos con nombres repetidos. \n\n" f"{FORMATO_ESPERADO}")
+    
     if len(procesos) == 0:
         return None, ("El archivo no contiene procesos válidos.\n\n"
                       f"{FORMATO_ESPERADO}")
@@ -427,19 +436,17 @@ class VentanaCargaManual(tk.Toplevel):
         gridFrame = ttk.Frame(self, padding=(8, 2))
         gridFrame.pack(fill="x")
         for n in range(10):
-            ttk.Label(gridFrame, text=str(n + 1), width=10,
-                      anchor="center").grid(row=n, column=0, padx=2, pady=1)
-            eId  = ttk.Entry(gridFrame, width=10, justify="center")
+            ttk.Label(gridFrame, text=str(n + 1), width=10, anchor="center").grid(row=n, column=0, padx=2, pady=1)
+            eId  = ttk.Label(gridFrame, text=str(f"P{n+1}") ,width=10, anchor="center")
             eTA  = ttk.Entry(gridFrame, width=10, justify="center")
             eTI  = ttk.Entry(gridFrame, width=10, justify="center")
             eTam = ttk.Entry(gridFrame, width=10, justify="center")
-            eId .grid(row=n, column=1, padx=2, pady=1)
-            eTA .grid(row=n, column=2, padx=2, pady=1)
-            eTI .grid(row=n, column=3, padx=2, pady=1)
+            eId.grid(row=n, column=1, padx=2, pady=1)
+            eTA.grid(row=n, column=2, padx=2, pady=1)
+            eTI.grid(row=n, column=3, padx=2, pady=1)
             eTam.grid(row=n, column=4, padx=2, pady=1)
             # Pre-rellenamos el ID con "P1", "P2"... para guiar
-            eId.insert(0, f"P{n+1}")
-            self.entries.append((eId, eTA, eTI, eTam))
+            self.entries.append((eTA, eTI, eTam))
 
         # Botones
         botones = ttk.Frame(self, padding=8)
@@ -450,17 +457,15 @@ class VentanaCargaManual(tk.Toplevel):
                    command=self._validarYSimular).pack(side="right")
 
     def _limpiar(self):
-        for i, (eId, eTA, eTI, eTam) in enumerate(self.entries):
-            eId.delete(0, "end")
-            eId.insert(0, f"P{i+1}")
+        for (eTA, eTI, eTam) in enumerate(self.entries):
             eTA.delete(0, "end")
             eTI.delete(0, "end")
             eTam.delete(0, "end")
 
     def _validarYSimular(self):
         procesos = []
-        for nro, (eId, eTA, eTI, eTam) in enumerate(self.entries, start=1):
-            vId, vTA, vTI, vTam = (e.get().strip() for e in (eId, eTA, eTI, eTam))
+        for nro, (eTA, eTI, eTam) in enumerate(self.entries, start=1):
+            vTA, vTI, vTam = (e.get().strip() for e in (eTA, eTI, eTam))
             if not any((vTA, vTI, vTam)):
                 continue  # fila vacía — se ignora
             if not all((vTA, vTI, vTam)):
@@ -470,7 +475,6 @@ class VentanaCargaManual(tk.Toplevel):
                     parent=self)
                 return
             try:
-                id_ = int(vId.lstrip("Pp")) if vId else nro
                 ta  = int(vTA)
                 ti  = int(vTI)
                 tam = int(vTam)
@@ -481,7 +485,7 @@ class VentanaCargaManual(tk.Toplevel):
                     f"Proceso puede ser 'P1' o '1'.",
                     parent=self)
                 return
-            if tam <= 0 or ti <= 0 or ta < 0 or id_ < 0:
+            if tam <= 0 or ti <= 0 or ta < 0:
                 messagebox.showerror(
                     "Valores fuera de rango",
                     f"Fila {nro}: se requiere Proceso ≥ 0, TA ≥ 0, "
@@ -491,14 +495,14 @@ class VentanaCargaManual(tk.Toplevel):
             if tam > MEMORIA_USUARIO:
                 messagebox.showerror(
                     "Tamaño excede la memoria",
-                    f"Fila {nro}: el proceso P{id_} tiene un tamaño de {tam}K, "
+                    f"Fila {nro}: el proceso P{nro} tiene un tamaño de {tam}K, "
                     f"mayor a la memoria total disponible para procesos "
                     f"({MEMORIA_USUARIO}K).\n\n"
                     f"No puede cargarse ni con la memoria vacía. "
                     f"Corregir el tamaño (máximo {MEMORIA_USUARIO}K).",
                     parent=self)
                 return
-            procesos.append({"id": id_, "tam": tam, "TA": ta, "TI": ti})
+            procesos.append({"id": nro, "tam": tam, "TA": ta, "TI": ti})
 
         if not procesos:
             messagebox.showwarning(

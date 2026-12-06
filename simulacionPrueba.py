@@ -87,21 +87,26 @@ def imprimirTablaMemoria():
     # de lo que se pide mostrar en la tabla de particiones).
     print("\n--- ESTADO DE MEMORIA (particiones) ---")
     encabezado = (f"{'Particion':^10} | {'Base':^6} | {'Tam':^5} | "
-                  f"{'Ocupante':^10} | {'Frag.Int':^9}")
+                  f"{'Ocupante':^10}")
     print(encabezado)
     print("-" * len(encabezado))
     for part in cpu.memoria:
         if part["proceso"] == "SO":
-            frag_int = 0
             ocupante = "SO"
         elif part["proceso"] == "LIBRE":
-            frag_int = "-"
             ocupante = "LIBRE"
+
         else:
-            frag_int = 0  # best-fit recorta al tamaño exacto → nunca hay sobrante
             ocupante = f"P{part['proceso']}"
+        
         print(f"{part['id']:^10} | {part['base']:^6} | {part['tam']:^5} | "
-              f"{ocupante:^10} | {str(frag_int):^9}")
+              f"{ocupante:^10}")
+
+    frag_ext = sum(p["tam"] for p in cpu.memoria if p["proceso"] == "LIBRE")
+    huecos = sum(1 for p in cpu.memoria if p["proceso"] == "LIBRE")
+    for proceso in cpu.colaListosYSusp:
+        if frag_ext >= proceso["tam"] and huecos > 1:
+            print(f"\n Existe Fragmentacion Externa: {frag_ext}K en {huecos} huecos")
 
 
 def imprimirColas():

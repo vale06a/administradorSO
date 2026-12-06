@@ -7,6 +7,7 @@ def _mostrarFormatoEsperado():
     print()
     print("Formato esperado del archivo .csv (igual al enunciado de la cátedra):")
     print("  - Archivo de texto plano con extensión .csv y separador coma.")
+    print("  - Los nombres de los procesos NO se deben repetir.")
     print("  - (Opcional) una primera línea con los nombres de las columnas.")
     print("  - Cada línea restante representa UN proceso con 4 columnas,")
     print("    en el siguiente orden:")
@@ -58,13 +59,14 @@ def leerArchivo():
         if not archivos:
             print(f"No se encontró ningún .csv en {carpeta}")
             _mostrarFormatoEsperado()
-            return
+            return 
         archivo = archivos[0]
         print(f"Se usará automáticamente el archivo: {archivo}")
 
     try:
         with open(archivo, newline="", encoding="utf-8") as f:
             filas = list(csv.reader(f))
+            
     except (OSError, UnicodeDecodeError) as e:
         print(f"ERROR al abrir/leer el archivo: {e}")
         _mostrarFormatoEsperado()
@@ -139,6 +141,16 @@ def leerArchivo():
 
         procesosArchivo.append({"id": id_, "tam": tam, "TA": ta, "TI": ti})
 
+
+    for id in range(len(procesosArchivo)):
+        ide = procesosArchivo[id]["id"]
+    
+        for j in range(id + 1, len(procesosArchivo)):
+            if ide == procesosArchivo[j]["id"]:
+                print("ERROR: Existen procesos con el mismo nombre.")
+                _mostrarFormatoEsperado()
+                return 
+                
     if len(procesosArchivo) > 10:
         print(f"ERROR: el archivo tiene {len(procesosArchivo)} procesos; "
               f"el máximo permitido es 10. No se ejecuta la simulación.")

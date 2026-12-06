@@ -55,7 +55,6 @@ def asignarParticion(idxParticion, proceso):
         siguienteIdParticion += 1
         memoria.insert(idxParticion + 1, nuevaParticion)
 
-
 # ingresa a Listos o Listos y Susp, respetando TA y el tope de 5
 
 def cargarNuevos(tiempoActual):
@@ -80,7 +79,6 @@ def cargarNuevos(tiempoActual):
 
         colaNuevos.remove(proceso)
         totalEnListas += 1
-
 
 # revisa colaListosYSusp cuando se libera una partición, por si alguno ahora entra
 
