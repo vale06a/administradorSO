@@ -218,6 +218,11 @@ class VentanaSimulacion(tk.Toplevel):
         self.lblProc = ttk.Label(procFrame, text="", font=("Segoe UI", 11))
         self.lblProc.pack(anchor="w")
 
+        fragExtFrame = ttk.LabelFrame(colCentro, text = "Fragmentacion", padding=6)
+        fragExtFrame.pack(fill="x", pady=(6,0))
+        self.lblFragExt = ttk.Label(fragExtFrame, text="", font=("Consolas", 10))
+        self.lblFragExt.pack(anchor="w")
+
         colasFrame = ttk.LabelFrame(colCentro, text="Colas", padding=6)
         colasFrame.pack(fill="both", expand=True, pady=(6, 0))
         self.lblNuevos  = ttk.Label(colasFrame, text="", font=("Consolas", 10))
@@ -261,6 +266,7 @@ class VentanaSimulacion(tk.Toplevel):
                 text=f"Snapshot {self.idxActual + 1}/{self.idxMax + 1}   |   t = {snap['t']}")
             self.lblEvento.config(text=f"Evento: {snap['evento']}")
             self._dibujarBarraMemoria(snap)
+            self._dibujarFragExt(snap)
             self._dibujarProcesador(snap)
             self._dibujarColas(snap)
             self._dibujarTablaProcesos(snap)
@@ -311,13 +317,30 @@ class VentanaSimulacion(tk.Toplevel):
                 text=f"Ejecutando P{pid}  (restante={rest}, TI={proc['TI']})",
                 foreground="#1565c0")
 
+    def _dibujarFragExt(self, snap):
+        huecos = sum([1 for p in snap["memoria"] if p["proceso"] == "LIBRE"])
+        frag_ext = sum([p["tam"] for p in snap["memoria"] if p["proceso"] == "LIBRE"])
+
+        tam = {p["id"]: p["tam"] for p in snap["procesos"]}
+        suspendidos = [proceso for proceso in snap["colaListosYSusp"] if frag_ext >= tam[proceso]]
+
+        if suspendidos:
+            texto = (f"Existe Fragmentación Externa: {frag_ext}K\n"
+                     f"Huecos Libres: {huecos}")
+        else:
+            texto = (f"Huecos Libres: {huecos} con {frag_ext}K disponibles")
+
+        self.lblFragExt.config(text=texto)
+        
     def _dibujarColas(self, snap):
         def fmt(lst):
             return "[" + ", ".join(f"P{i}" for i in lst) + "]" if lst else "(vacía)"
+        
         self.lblNuevos.config(text=f"Nuevos            : {fmt(snap['colaNuevos'])}")
         self.lblListos.config(text=f"Listos            : {fmt(snap['colaListos'])}")
         self.lblSusp  .config(text=f"Listos/Suspendidos: {fmt(snap['colaListosYSusp'])}")
         self.lblTerm  .config(text=f"Terminados        : {fmt(snap['colaTerminados'])}")
+
 
     def _estadoDeProceso(self, proceso, snap):
         pid = proceso["id"]
@@ -352,6 +375,7 @@ class VentanaSimulacion(tk.Toplevel):
         # Barra de memoria final
         if self.snapshots:
             self._dibujarBarraMemoria(self.snapshots[-1])
+            self._dibujarFragExt(self.snapshots[-1])
 
         # Procesador / colas: lo final
         self.lblProc.config(text="— (fin de simulación) —", foreground="#444444")
@@ -415,7 +439,7 @@ class VentanaCargaManual(tk.Toplevel):
         super().__init__(master)
         self.title("Cargar procesos manualmente")
         self.geometry("520x480")
-        self.entries = []  # lista de tuplas (eId, eTA, eTI, eTam)
+        self.entries = []  # lista de tuplas (eTA, eTI, eTam)
 
         frameTop = ttk.Frame(self, padding=8)
         frameTop.pack(fill="x")
@@ -437,11 +461,10 @@ class VentanaCargaManual(tk.Toplevel):
         gridFrame.pack(fill="x")
         for n in range(10):
             ttk.Label(gridFrame, text=str(n + 1), width=10, anchor="center").grid(row=n, column=0, padx=2, pady=1)
-            eId  = ttk.Label(gridFrame, text=str(f"P{n+1}") ,width=10, anchor="center")
+            ttk.Label(gridFrame, text=str(f"P{n+1}") ,width=15, anchor="center").grid(row=n, column=1, padx=2, pady=1)
             eTA  = ttk.Entry(gridFrame, width=10, justify="center")
             eTI  = ttk.Entry(gridFrame, width=10, justify="center")
             eTam = ttk.Entry(gridFrame, width=10, justify="center")
-            eId.grid(row=n, column=1, padx=2, pady=1)
             eTA.grid(row=n, column=2, padx=2, pady=1)
             eTI.grid(row=n, column=3, padx=2, pady=1)
             eTam.grid(row=n, column=4, padx=2, pady=1)
@@ -457,7 +480,7 @@ class VentanaCargaManual(tk.Toplevel):
                    command=self._validarYSimular).pack(side="right")
 
     def _limpiar(self):
-        for (eTA, eTI, eTam) in enumerate(self.entries):
+        for (eTA, eTI, eTam) in self.entries:
             eTA.delete(0, "end")
             eTI.delete(0, "end")
             eTam.delete(0, "end")
